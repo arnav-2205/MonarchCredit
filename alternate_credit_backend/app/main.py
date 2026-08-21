@@ -22,12 +22,24 @@ from app.services_individual.finalization_service import (
 
 import mysql.connector
 from app.config import get_mysql_config
+from app.db import init_db
 
 def get_db_connection():
     return mysql.connector.connect(**get_mysql_config())
 
 
 app = FastAPI(title="Alternate Credit Scoring API")
+
+
+@app.on_event("startup")
+def _startup_create_auth_tables() -> None:
+    """Ensure the auth database schema exists on first run."""
+    try:
+        init_db()
+    except Exception as exc:  # pragma: no cover - log-only safety net
+        # Don't crash the API if the auth DB is briefly unreachable; the
+        # /auth routes will surface the underlying error on the next request.
+        print(f"[WARN] init_db failed at startup: {exc}")
 
 import mysql.connector
 
